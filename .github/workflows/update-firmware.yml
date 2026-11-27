@@ -1,0 +1,155 @@
+name: Update firmware
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'  # every 6 hours
+  workflow_dispatch:        # manual trigger from Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new releases
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          H2S_TAG=$(gh release list --repo hobbyiot/LoRa-Nodes --limit 1 --json tagName -q '.[0].tagName')
+          H3S_TAG=$(gh release list --repo hobbyiot/H3S-Dev-V1 --limit 1 --json tagName -q '.[0].tagName')
+
+          CURRENT_H2S=$(jq -r '.version' manifests/h2s-dev.json)
+          CURRENT_H3S=$(jq -r '.version' manifests/h3s-dev.json)
+
+          H2S_VER="${H2S_TAG#*-meshtastic-v}"
+          H3S_VER="${H3S_TAG#*-meshtastic-v}"
+
+          echo "h2s_tag=$H2S_TAG" >> "$GITHUB_OUTPUT"
+          echo "h3s_tag=$H3S_TAG" >> "$GITHUB_OUTPUT"
+          echo "h2s_ver=$H2S_VER" >> "$GITHUB_OUTPUT"
+          echo "h3s_ver=$H3S_VER" >> "$GITHUB_OUTPUT"
+
+          if [ "$CURRENT_H2S" = "$H2S_VER" ] && [ "$CURRENT_H3S" = "$H3S_VER" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Firmware is already up to date ($H2S_VER / $H3S_VER)"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "New firmware available: H2S $CURRENT_H2S -> $H2S_VER, H3S $CURRENT_H3S -> $H3S_VER"
+          fi
+
+      - name: Download firmware
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -f firmware/*.bin
+
+          gh release download "${{ steps.check.outputs.h2s_tag }}" \
+            --repo hobbyiot/LoRa-Nodes --pattern '*.bin' --dir firmware --clobber
+
+          gh release download "${{ steps.check.outputs.h3s_tag }}" \
+            --repo hobbyiot/H3S-Dev-V1 --pattern '*.bin' --dir firmware --clobber
+
+          ls -lh firmware/*.bin
+
+      - name: Update manifests and flash page
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          H2S_VER="${{ steps.check.outputs.h2s_ver }}"
+          H3S_VER="${{ steps.check.outputs.h3s_ver }}"
+          H2S_TAG="${{ steps.check.outputs.h2s_tag }}"
+          H3S_TAG="${{ steps.check.outputs.h3s_tag }}"
+
+          # H2S-Dev manifests
+          cat > manifests/h2s-dev.json <<EOF
+          {
+            "name": "H2S-Dev – Meshtastic",
+            "version": "$H2S_VER",
+            "builds": [
+              {
+                "chipFamily": "ESP32",
+                "parts": [
+                  {
+                    "path": "../firmware/firmware-h2s-dev-${H2S_VER}.factory.bin",
+                    "offset": 0
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          cat > manifests/h2s-dev-update.json <<EOF
+          {
+            "name": "H2S-Dev – Meshtastic (update)",
+            "version": "$H2S_VER",
+            "builds": [
+              {
+                "chipFamily": "ESP32",
+                "parts": [
+                  {
+                    "path": "../firmware/firmware-h2s-dev-${H2S_VER}.bin",
+                    "offset": 65536
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          # H3S-Dev manifests
+          cat > manifests/h3s-dev.json <<EOF
+          {
+            "name": "H3S-Dev – Meshtastic",
+            "version": "$H3S_VER",
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [
+                  {
+                    "path": "../firmware/firmware-h3s-dev-${H3S_VER}.factory.bin",
+                    "offset": 0
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          cat > manifests/h3s-dev-update.json <<EOF
+          {
+            "name": "H3S-Dev – Meshtastic (update)",
+            "version": "$H3S_VER",
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [
+                  {
+                    "path": "../firmware/firmware-h3s-dev-${H3S_VER}.bin",
+                    "offset": 65536
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          # Update flash.html
+          sed -i "s|Meshtastic v[0-9.]*[a-f0-9]*|Meshtastic v${H2S_VER}|" flash.html
+          sed -i "s|hobbyiot/LoRa-Nodes/releases/tag/[^\"]*|hobbyiot/LoRa-Nodes/releases/tag/$H2S_TAG|" flash.html
+          sed -i "s|hobbyiot/H3S-Dev-V1/releases/tag/[^\"]*|hobbyiot/H3S-Dev-V1/releases/tag/$H3S_TAG|" flash.html
+          sed -i "s|firmware-h2s-dev-[0-9.]*[a-f0-9]*.factory.bin|firmware-h2s-dev-${H2S_VER}.factory.bin|" flash.html
+          sed -i "s|firmware-h3s-dev-[0-9.]*[a-f0-9]*.factory.bin|firmware-h3s-dev-${H3S_VER}.factory.bin|" flash.html
+
+      - name: Commit and push
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add firmware/ manifests/ flash.html
+          git commit -m "Update firmware to H2S ${{ steps.check.outputs.h2s_ver }}, H3S ${{ steps.check.outputs.h3s_ver }}"
+          git push

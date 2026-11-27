@@ -1,0 +1,15 @@
+{
+  "name": "H2S-Dev – Meshtastic",
+  "version": "2.7.26.54e0d8d",
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "../firmware/firmware-h2s-dev-2.7.26.54e0d8d.factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

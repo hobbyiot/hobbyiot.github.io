@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flash Firmware – HobbyIoT</title>
+<meta name="description" content="Flash Meshtastic firmware to your HobbyIoT H2S-Dev or H3S-Dev board directly from the browser, or download the .bin for manual flashing.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#0000ff">
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="./"><img src="images/logo-long.png" alt="HobbyIoT"></a>
+  <nav>
+    <a href="index.html#boards">Products</a>
+    <a href="flash.html">Flash</a>
+    <a href="#debug">Debug</a>
+    <a href="index.html#legacy">Legacy</a>
+    <a href="index.html#community">Community</a>
+    <a href="https://github.com/hobbyiot">GitHub</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="hero flash-hero"><div class="wrap"><div class="txt">
+  <p class="crumb"><a href="./">Home</a> → Flash Firmware</p>
+  <h1>Flash <span>firmware</span></h1>
+  <p>Flash Meshtastic firmware to your HobbyIoT board directly from the browser using Web Serial, or download the .bin file for manual flashing with esptool.</p>
+</div></div></section>
+
+<section><div class="wrap">
+  <div class="wizard">
+
+    <!-- Step 1: Select device -->
+    <div class="wiz-step">
+      <div class="wiz-header">
+        <span class="step-num">1</span>
+        <div>
+          <h3>Select your device</h3>
+          <p class="wiz-sub">Which board are you flashing?</p>
+        </div>
+      </div>
+      <div class="wiz-options" id="device-options">
+        <button class="wiz-opt" data-device="h2s">
+          <img loading="lazy" alt="H2S-Dev V1.2" src="images/h2s-dev-1.jpg">
+          <div class="wiz-opt-body">
+            <strong>H2S-Dev V1.2</strong>
+            <span class="specs"><span>ESP32</span><span>SX1276</span></span>
+          </div>
+        </button>
+        <button class="wiz-opt" data-device="h3s">
+          <img loading="lazy" alt="H3S-Dev V1" src="images/h3s-card-photo.jpg">
+          <div class="wiz-opt-body">
+            <strong>H3S-Dev V1</strong>
+            <span class="specs"><span>ESP32-S3</span><span>SX1262 + PA</span></span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Select flash type -->
+    <div class="wiz-step disabled" id="step-type">
+      <div class="wiz-header">
+        <span class="step-num">2</span>
+        <div>
+          <h3>Choose flash type</h3>
+          <p class="wiz-sub">Factory default erases everything. Update keeps your settings.</p>
+        </div>
+      </div>
+      <div class="wiz-options" id="type-options">
+        <button class="wiz-opt" data-type="full">
+          <div class="wiz-opt-body">
+            <strong>Factory default</strong>
+            <small>Erases the device and writes a clean factory image. Use for first-time setup or to start fresh.</small>
+          </div>
+        </button>
+        <button class="wiz-opt" data-type="update">
+          <div class="wiz-opt-body">
+            <strong>Update only</strong>
+            <small>Updates the firmware and keeps your Meshtastic channels, settings and node name.</small>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Flash -->
+    <div class="wiz-step disabled" id="step-flash">
+      <div class="wiz-header">
+        <span class="step-num">3</span>
+        <div>
+          <h3>Flash</h3>
+          <p class="wiz-sub" id="flash-sub">Connect your board and click the button below.</p>
+        </div>
+      </div>
+      <div class="wiz-flash-area">
+        <div class="connect-banner" id="connect-banner"></div>
+        <div class="flash-info card" id="flash-info"></div>
+        <div class="flash-actions waiting" id="flash-actions">
+          <esp-web-install-button id="flash-btn" manifest="">
+            <button slot="activate" class="btn primary btn-lg" id="flash-activate">Flash firmware</button>
+            <span slot="unsupported">
+              <span class="btn primary btn-lg disabled">Your browser does not support Web Serial</span>
+            </span>
+            <span slot="not-allowed">
+              <span class="btn primary btn-lg disabled">Web Serial is not allowed</span>
+            </span>
+          </esp-web-install-button>
+          <a class="btn" id="download-link" href="#">Download .bin from GitHub</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+  <h2>Manual flashing</h2>
+  <p class="lead">If the browser flasher doesn't work for you, flash manually with esptool.</p>
+
+  <div class="manual-steps">
+    <h3>Requirements</h3>
+    <ul>
+      <li>Python 3 installed</li>
+      <li><code>pip install esptool</code></li>
+      <li>USB cable (H3S-Dev) or USB-to-serial programmer (H2S-Dev)</li>
+    </ul>
+
+    <h3>H3S-Dev (ESP32-S3)</h3>
+    <div class="code-block"><pre><code>esptool.py --chip esp32s3 --port /dev/ttyACM0 \
+  --baud 921600 write_flash 0x0 \
+  firmware-h3s-dev-2.7.26.54e0d8d.factory.bin</code></pre></div>
+    <p class="hint">On Windows, replace <code>/dev/ttyACM0</code> with the COM port (e.g. <code>COM3</code>). On macOS, use <code>/dev/cu.usbmodem*</code>.</p>
+
+    <h3>H2S-Dev (ESP32)</h3>
+    <div class="code-block"><pre><code>esptool.py --chip esp32 --port /dev/ttyUSB0 \
+  --baud 921600 write_flash 0x0 \
+  firmware-h2s-dev-2.7.26.54e0d8d.factory.bin</code></pre></div>
+    <p class="hint">Use the serial port of your USB-to-serial programmer. On Windows, this is typically <code>COM3</code> or similar.</p>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Requirements &amp; troubleshooting</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Browser requirements</h3>
+      <ul>
+        <li><strong>Chrome 89+</strong> or <strong>Edge 89+</strong> on desktop</li>
+        <li>Web Serial is not supported in Firefox, Safari or mobile browsers</li>
+        <li>Your OS must recognise the USB device (install drivers if needed)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Common issues</h3>
+      <ul>
+        <li><strong>No port appears:</strong> Check cable, drivers, and that no other program holds the port</li>
+        <li><strong>Flash fails:</strong> Try a lower baud rate or hold the BOOT button while connecting</li>
+        <li><strong>H2S-Dev won't enter flash mode:</strong> Hold BOOT, press RESET, then release BOOT</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="alt" id="debug"><div class="wrap">
+  <h2>Debug console</h2>
+  <p class="lead">Connect to your board's serial output to see logs, check firmware version or diagnose issues.</p>
+
+  <div class="console-controls">
+    <div class="console-row">
+      <label for="baud-rate">Baud rate</label>
+      <select id="baud-rate">
+        <option value="9600">9600</option>
+        <option value="38400">38400</option>
+        <option value="57600">57600</option>
+        <option value="115200" selected>115200</option>
+        <option value="921600">921600</option>
+      </select>
+      <button class="btn primary" id="console-connect">Connect</button>
+      <button class="btn" id="console-disconnect" disabled>Disconnect</button>
+      <button class="btn" id="console-clear">Clear</button>
+    </div>
+  </div>
+  <div class="console-terminal" id="console-terminal">
+    <div class="console-output" id="console-output"><span class="console-placeholder">Serial output will appear here once connected.</span></div>
+    <div class="console-input-row">
+      <input type="text" id="console-input" placeholder="Type a command and press Enter" disabled>
+      <button class="btn" id="console-send" disabled>Send</button>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div class="fl"><img src="images/logo-circle.png" alt=""><div>© 2017–2026 HobbyIoT · Open source under the MIT License · <a href="mailto:support@hobbyiot.net">support@hobbyiot.net</a></div></div>
+  <div>
+    <a href="https://github.com/hobbyiot">GitHub</a>
+    <a href="https://x.com/HobbyIoT">X</a>
+    <a href="https://www.linkedin.com/company/hobbyiot">LinkedIn</a>
+    <a href="https://www.elecrow.com/store/HobbyIoT">Shop</a>
+  </div>
+</div></footer>
+
+<script>
+(function () {
+  var devices = {
+    h2s: {
+      name: 'H2S-Dev V1.2',
+      chip: 'ESP32-WROOM-32UE · LoRa SX1276 · Meshtastic v2.7.26',
+      connect: 'Connect a USB-to-serial programmer to the programming header and plug it into your computer.',
+      port: 'Look for <strong>CP210x</strong>, <strong>CH340</strong> or <strong>FTDI</strong> in the port name. If you only see generic entries like "USB xHCI HC", your programmer driver may not be installed.',
+      driver: 'Drivers: <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank">CP210x</a> · <a href="https://www.wch-ic.com/downloads/CH341SER_ZIP.html" target="_blank">CH340</a> · <a href="https://ftdichip.com/drivers/vcp-drivers/" target="_blank">FTDI</a>',
+      manifests: {
+        full: 'manifests/h2s-dev.json',
+        update: 'manifests/h2s-dev-update.json'
+      },
+      release: 'https://github.com/hobbyiot/LoRa-Nodes/releases/tag/h2s-dev-meshtastic-v2.7.26.54e0d8d'
+    },
+    h3s: {
+      name: 'H3S-Dev V1',
+      chip: 'ESP32-S3 · LoRa SX1262 + PA · Meshtastic v2.7.26',
+      connect: 'Plug the USB-C cable into your board and your computer.',
+      port: 'Look for <strong>USB JTAG/serial debug unit</strong> or <strong>ESP32-S3</strong> in the port name. If you only see generic entries, try holding <strong>BOOT</strong> while plugging in.',
+      driver: '',
+      manifests: {
+        full: 'manifests/h3s-dev.json',
+        update: 'manifests/h3s-dev-update.json'
+      },
+      release: 'https://github.com/hobbyiot/H3S-Dev-V1/releases/tag/h3s-dev-meshtastic-v2.7.26.54e0d8d'
+    }
+  };
+
+  var typeLabels = {
+    full: 'Factory default',
+    update: 'Update only'
+  };
+
+  var selectedDevice = null;
+  var selectedType = null;
+
+  var stepType = document.getElementById('step-type');
+  var stepFlash = document.getElementById('step-flash');
+  var flashBtn = document.getElementById('flash-btn');
+  var flashInfo = document.getElementById('flash-info');
+  var flashSub = document.getElementById('flash-sub');
+  var downloadLink = document.getElementById('download-link');
+  var connectBanner = document.getElementById('connect-banner');
+  var flashActions = document.getElementById('flash-actions');
+  var deviceConnected = false;
+
+  function activate(container, btn) {
+    var opts = container.querySelectorAll('.wiz-opt');
+    for (var i = 0; i < opts.length; i++) opts[i].classList.remove('selected');
+    btn.classList.add('selected');
+  }
+
+  function updateFlashStep() {
+    if (!selectedDevice || !selectedType) return;
+    var d = devices[selectedDevice];
+    flashBtn.setAttribute('manifest', d.manifests[selectedType]);
+    downloadLink.href = d.release;
+    connectBanner.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2v12M10 14l-3-3M10 14l3-3M4 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<div><strong>' + d.connect + '</strong> Make sure the cable is connected before you click Flash.</div>';
+    flashInfo.innerHTML =
+      '<p><strong>' + d.name + '</strong> · ' + typeLabels[selectedType] + '</p>' +
+      '<p class="flash-info-specs">' + d.chip + '</p>' +
+      '<p class="flash-info-connect">' + d.connect + '</p>' +
+      '<p class="flash-info-port">' + d.port + '</p>' +
+      (d.driver ? '<p class="flash-info-driver">' + d.driver + '</p>' : '') +
+      '<p class="flash-info-tip">Tip: unplug the board, note the listed ports, plug it back in — the new entry is your device.</p>';
+    flashSub.textContent = 'Connect your board and click the button below.';
+    stepFlash.classList.remove('disabled');
+    updateConnectionState();
+    stepFlash.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function showConnected() {
+    connectBanner.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M6 10l3 3 5-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2"/></svg>' +
+      '<div><strong>Device detected.</strong> Click Flash firmware to begin.</div>';
+    connectBanner.classList.add('connected');
+    flashActions.classList.remove('waiting');
+  }
+
+  function showDisconnected() {
+    if (!selectedDevice) return;
+    var d = devices[selectedDevice];
+    connectBanner.innerHTML =
+      '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 2v12M10 14l-3-3M10 14l3-3M4 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<div><strong>' + d.connect + '</strong> Make sure the cable is connected before you click Flash.' +
+      '<br><a href="#" class="skip-detect" id="skip-detect">Already connected? Click here</a></div>';
+    connectBanner.classList.remove('connected');
+    flashActions.classList.add('waiting');
+    var skipLink = document.getElementById('skip-detect');
+    if (skipLink) {
+      skipLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        deviceConnected = true;
+        updateConnectionState();
+      });
+    }
+  }
+
+  function updateConnectionState() {
+    if (deviceConnected) {
+      showConnected();
+    } else {
+      showDisconnected();
+    }
+  }
+
+  if ('serial' in navigator) {
+    navigator.serial.getPorts().then(function (ports) {
+      if (ports.length > 0) {
+        deviceConnected = true;
+        updateConnectionState();
+      }
+    });
+
+    navigator.serial.addEventListener('connect', function () {
+      deviceConnected = true;
+      updateConnectionState();
+    });
+
+    navigator.serial.addEventListener('disconnect', function () {
+      navigator.serial.getPorts().then(function (ports) {
+        deviceConnected = ports.length > 0;
+        updateConnectionState();
+      });
+    });
+  }
+
+  if ('usb' in navigator) {
+    navigator.usb.addEventListener('connect', function () {
+      deviceConnected = true;
+      updateConnectionState();
+    });
+
+    navigator.usb.addEventListener('disconnect', function () {
+      if (!deviceConnected) return;
+      setTimeout(function () {
+        if ('serial' in navigator) {
+          navigator.serial.getPorts().then(function (ports) {
+            deviceConnected = ports.length > 0;
+            updateConnectionState();
+          });
+        }
+      }, 500);
+    });
+  }
+
+  document.getElementById('device-options').addEventListener('click', function (e) {
+    var btn = e.target.closest('.wiz-opt');
+    if (!btn) return;
+    selectedDevice = btn.dataset.device;
+    activate(this, btn);
+    stepType.classList.remove('disabled');
+    if (selectedType) {
+      updateFlashStep();
+    } else {
+      stepFlash.classList.add('disabled');
+    }
+  });
+
+  document.getElementById('type-options').addEventListener('click', function (e) {
+    var btn = e.target.closest('.wiz-opt');
+    if (!btn) return;
+    selectedType = btn.dataset.type;
+    activate(this, btn);
+    updateFlashStep();
+  });
+})();
+</script>
+
+<script>
+(function () {
+  if (!('serial' in navigator)) return;
+
+  var port = null;
+  var reader = null;
+  var writer = null;
+  var reading = false;
+
+  var output = document.getElementById('console-output');
+  var input = document.getElementById('console-input');
+  var baudSelect = document.getElementById('baud-rate');
+  var btnConnect = document.getElementById('console-connect');
+  var btnDisconnect = document.getElementById('console-disconnect');
+  var btnClear = document.getElementById('console-clear');
+  var btnSend = document.getElementById('console-send');
+
+  function appendOutput(text) {
+    var placeholder = output.querySelector('.console-placeholder');
+    if (placeholder) placeholder.remove();
+    var span = document.createElement('span');
+    span.textContent = text;
+    output.appendChild(span);
+    output.scrollTop = output.scrollHeight;
+  }
+
+  async function startReading() {
+    reading = true;
+    var decoder = new TextDecoderStream();
+    port.readable.pipeTo(decoder.writable).catch(function () {});
+    reader = decoder.readable.getReader();
+    try {
+      while (reading) {
+        var result = await reader.read();
+        if (result.done) break;
+        appendOutput(result.value);
+      }
+    } catch (e) {
+      if (reading) appendOutput('\n[Connection lost]\n');
+    } finally {
+      reader.releaseLock();
+      reader = null;
+    }
+  }
+
+  async function connect() {
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: parseInt(baudSelect.value) });
+      var encoder = new TextEncoderStream();
+      encoder.readable.pipeTo(port.writable).catch(function () {});
+      writer = encoder.writable.getWriter();
+
+      btnConnect.disabled = true;
+      btnDisconnect.disabled = false;
+      input.disabled = false;
+      btnSend.disabled = false;
+      baudSelect.disabled = true;
+      appendOutput('[Connected at ' + baudSelect.value + ' baud]\n');
+      startReading();
+    } catch (e) {
+      if (e.name !== 'NotFoundError') {
+        appendOutput('[Error: ' + e.message + ']\n');
+      }
+    }
+  }
+
+  async function disconnect() {
+    reading = false;
+    if (reader) {
+      try { await reader.cancel(); } catch (e) {}
+    }
+    if (writer) {
+      try { writer.releaseLock(); } catch (e) {}
+      writer = null;
+    }
+    if (port) {
+      try { await port.close(); } catch (e) {}
+      port = null;
+    }
+    btnConnect.disabled = false;
+    btnDisconnect.disabled = true;
+    input.disabled = true;
+    btnSend.disabled = true;
+    baudSelect.disabled = false;
+    appendOutput('\n[Disconnected]\n');
+  }
+
+  async function send() {
+    if (!writer || !input.value) return;
+    await writer.write(input.value + '\r\n');
+    input.value = '';
+    input.focus();
+  }
+
+  btnConnect.addEventListener('click', connect);
+  btnDisconnect.addEventListener('click', disconnect);
+  btnClear.addEventListener('click', function () {
+    output.innerHTML = '<span class="console-placeholder">Serial output will appear here once connected.</span>';
+  });
+  btnSend.addEventListener('click', send);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') send();
+  });
+})();
+</script>
+</body>
+</html>
