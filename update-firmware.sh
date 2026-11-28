@@ -67,10 +67,32 @@ update_board() {
 }
 EOF
 
-  cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
+  if [ -f "$FW_DIR/bootloader.bin" ] && [ "$chip" = "ESP32-S3" ]; then
+    # ESP32-S3: include boot files so the device survives even if user erases
+    cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
 {
   "name": "$(echo "$prefix" | tr '-' ' ' | sed 's/\b./\U&/g') – Meshtastic (update)",
   "version": "$version",
+  "new_install_prompt_erase": true,
+  "builds": [
+    {
+      "chipFamily": "$chip",
+      "parts": [
+        { "path": "../firmware/bootloader.bin",  "offset": 0 },
+        { "path": "../firmware/partitions.bin",  "offset": 32768 },
+        { "path": "../firmware/boot_app0.bin",   "offset": 57344 },
+        { "path": "../firmware/$update_bin",     "offset": $update_offset }
+      ]
+    }
+  ]
+}
+EOF
+  else
+    cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
+{
+  "name": "$(echo "$prefix" | tr '-' ' ' | sed 's/\b./\U&/g') – Meshtastic (update)",
+  "version": "$version",
+  "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "$chip",
@@ -84,6 +106,7 @@ EOF
   ]
 }
 EOF
+  fi
 
   echo "  Manifests updated."
 }
