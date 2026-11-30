@@ -19,6 +19,28 @@ fi
 
 mkdir -p "$FW_DIR"
 
+# Extract boot files from a factory binary.
+# ESP32:    factory starts at flash 0x0, bootloader at 0x1000
+# ESP32-S3: factory starts at flash 0x0, bootloader at 0x0
+extract_boot_files() {
+  local factory="$1" prefix="$2" chip="$3"
+
+  local bl_off bl_len
+  if [ "$chip" = "ESP32-S3" ]; then
+    bl_off=0; bl_len=$((0x8000))
+  else
+    bl_off=$((0x1000)); bl_len=$((0x7000))
+  fi
+
+  dd if="$factory" of="$FW_DIR/${prefix}-bootloader.bin" \
+     bs=1 skip=$bl_off count=$bl_len 2>/dev/null
+  dd if="$factory" of="$FW_DIR/${prefix}-partitions.bin" \
+     bs=1 skip=$((0x8000)) count=$((0x1000)) 2>/dev/null
+  dd if="$factory" of="$FW_DIR/${prefix}-boot_app0.bin" \
+     bs=1 skip=$((0xE000)) count=$((0x2000)) 2>/dev/null
+  echo "  Extracted boot files for $prefix."
+}
+
 update_board() {
   local repo="$1" tag="$2" prefix="$3" chip="$4" manifest_prefix="$5"
 
@@ -31,8 +53,9 @@ update_board() {
   echo ""
   echo "=== $prefix: $tag (version $version) ==="
 
-  # Remove old firmware for this board
+  # Remove old firmware and boot files for this board
   rm -f "$FW_DIR"/firmware-"$prefix"-*.bin
+  rm -f "$FW_DIR"/"$prefix"-bootloader.bin "$FW_DIR"/"$prefix"-partitions.bin "$FW_DIR"/"$prefix"-boot_app0.bin
 
   # Download new firmware
   echo "  Downloading firmware..."
@@ -47,8 +70,18 @@ update_board() {
     return 1
   fi
 
-  # Update manifests
+  # Extract boot files from factory binary (or use CI-provided ones if present)
+  if [ ! -f "$FW_DIR/${prefix}-bootloader.bin" ]; then
+    extract_boot_files "$FW_DIR/$factory_bin" "$prefix" "$chip"
+  fi
+
+  # Bootloader flash offset differs between ESP32 and ESP32-S3
+  local bl_offset=0
+  [ "$chip" = "ESP32" ] && bl_offset=4096
+
   local update_offset=65536
+
+  # Factory manifest (always erases)
   cat > "$MANIFEST_DIR/${manifest_prefix}.json" <<EOF
 {
   "name": "$(echo "$prefix" | tr '-' ' ' | sed 's/\b./\U&/g') – Meshtastic",
@@ -67,9 +100,8 @@ update_board() {
 }
 EOF
 
-  if [ -f "$FW_DIR/bootloader.bin" ] && [ "$chip" = "ESP32-S3" ]; then
-    # ESP32-S3: include boot files so the device survives even if user erases
-    cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
+  # Update manifest: include boot files so device survives even if user erases
+  cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
 {
   "name": "$(echo "$prefix" | tr '-' ' ' | sed 's/\b./\U&/g') – Meshtastic (update)",
   "version": "$version",
@@ -78,35 +110,15 @@ EOF
     {
       "chipFamily": "$chip",
       "parts": [
-        { "path": "../firmware/bootloader.bin",  "offset": 0 },
-        { "path": "../firmware/partitions.bin",  "offset": 32768 },
-        { "path": "../firmware/boot_app0.bin",   "offset": 57344 },
-        { "path": "../firmware/$update_bin",     "offset": $update_offset }
+        { "path": "../firmware/${prefix}-bootloader.bin",  "offset": $bl_offset },
+        { "path": "../firmware/${prefix}-partitions.bin",  "offset": 32768 },
+        { "path": "../firmware/${prefix}-boot_app0.bin",   "offset": 57344 },
+        { "path": "../firmware/$update_bin",               "offset": $update_offset }
       ]
     }
   ]
 }
 EOF
-  else
-    cat > "$MANIFEST_DIR/${manifest_prefix}-update.json" <<EOF
-{
-  "name": "$(echo "$prefix" | tr '-' ' ' | sed 's/\b./\U&/g') – Meshtastic (update)",
-  "version": "$version",
-  "new_install_prompt_erase": true,
-  "builds": [
-    {
-      "chipFamily": "$chip",
-      "parts": [
-        {
-          "path": "../firmware/$update_bin",
-          "offset": $update_offset
-        }
-      ]
-    }
-  ]
-}
-EOF
-  fi
 
   echo "  Manifests updated."
 }
