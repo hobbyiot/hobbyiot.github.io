@@ -139,3 +139,44 @@ figure.wide.light figcaption{text-align:center}
 .console-input-row input::placeholder{color:#55597a}
 .console-input-row .btn{border-radius:0;border:none;border-left:1px solid #1a1f4a;color:#e0e4ff;background:transparent;padding:10px 18px;font-size:.85rem}
 .console-input-row .btn:hover{background:#1a1f4a}
+.rv-widget{margin-top:24px}
+.rv-widget h4{display:none}
+.rv-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 20px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius)}
+.rv-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.rv-bar-left{display:flex;align-items:center;gap:12px}
+.rv-no-reviews{font-size:.85rem;color:var(--muted)}
+.rv-rate-label{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.rv-summary{display:flex;align-items:center;gap:10px}
+.rv-avg{font-size:1.6rem;font-weight:700;line-height:1;color:var(--text)}
+.rv-stars-lg .star{font-size:1.3rem;color:var(--line);transition:color .1s}
+.rv-stars-lg .star.filled{color:var(--yellow)}
+.rv-stars-lg .star.hover{color:#ffb800}
+.rv-stars-lg.rv-stars-input{cursor:pointer;user-select:none}
+.rv-stars-sm .star{font-size:.95rem;color:var(--line)}
+.rv-stars-sm .star.filled{color:var(--yellow)}
+.rv-count{font-size:.85rem;color:var(--muted)}
+.rv-empty{color:var(--muted);font-size:.92rem}
+.rv-list{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+.rv-item{padding:14px 18px;background:var(--bg2);border-radius:12px;border:1px solid var(--line)}
+.rv-item-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rv-name{font-size:.9rem}
+.rv-time{font-size:.8rem;color:var(--muted);margin-left:auto}
+.rv-comment{margin:8px 0 0;font-size:.92rem;color:var(--text);line-height:1.5}
+.rv-more{font-size:.85rem;color:var(--muted);font-style:italic}
+.rv-write-btn{flex:none;white-space:nowrap}
+.rv-quick{display:flex;align-items:center;gap:12px;margin-top:12px}
+.rv-quick-btn{font-size:.85rem;padding:8px 18px}
+.rv-form-panel{margin-top:16px;padding:20px 24px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius)}
+.rv-sel-label{font-size:.95rem;color:var(--text);display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.rv-form{display:flex;flex-direction:column;gap:14px;max-width:480px}
+.rv-field label{display:block;font-weight:600;font-size:.9rem;margin-bottom:4px}
+.rv-opt{font-weight:400;color:var(--muted);font-size:.82rem}
+.rv-field input[type="text"],.rv-field textarea{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:.92rem;background:var(--card);resize:vertical}
+.rv-field input:focus,.rv-field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,0,255,.1)}
+.rv-stars-input{display:flex;gap:2px;cursor:pointer;user-select:none}
+.rv-stars-input .star{font-size:1.8rem;color:var(--line);transition:color .1s}
+.rv-stars-input .star.filled{color:var(--yellow)}
+.rv-stars-input .star.hover{color:#ffb800}
+.rv-msg{font-size:.85rem;margin-left:12px}
+.rv-msg-err{color:#d32f2f}
+.rv-thanks{color:var(--blue);font-weight:600;font-size:.92rem;margin:8px 0}
