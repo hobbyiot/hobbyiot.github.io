@@ -17,9 +17,12 @@
 <body>
 <header class="nav"><div class="wrap">
   <a class="brand" href="./"><img src="images/logo-long.png" alt="HobbyIoT"></a>
-  <nav>
+  <button class="hamburger" id="menuToggle" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <nav id="mainNav">
     <a href="#boards">Products</a>
-    <a href="flash.html" class="nav-hot">Flash<span class="badge b-hot">Hot</span></a>
+    <a href="flash.html">Flash</a>
     <a href="#legacy">Legacy</a>
     <a href="#community">Community</a>
     <a href="https://github.com/hobbyiot">GitHub</a>
@@ -151,5 +154,17 @@
     <a href="https://www.elecrow.com/store/HobbyIoT">Shop</a>
   </div>
 </div></footer>
+<script>
+document.getElementById('menuToggle').addEventListener('click',function(){
+  this.classList.toggle('open');
+  document.getElementById('mainNav').classList.toggle('open');
+});
+document.getElementById('mainNav').addEventListener('click',function(e){
+  if(e.target.tagName==='A'){
+    this.classList.remove('open');
+    document.getElementById('menuToggle').classList.remove('open');
+  }
+});
+</script>
 </body>
 </html>
