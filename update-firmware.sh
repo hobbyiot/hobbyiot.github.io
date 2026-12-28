@@ -134,8 +134,8 @@ H3S_VER="${H3S_TAG#*-meshtastic-v}"
 sed -i "s|Meshtastic v[0-9.]*[a-f0-9]*|Meshtastic v${H2S_VER}|" "$SITE_DIR/flash.html"
 
 # Update release download links
-sed -i "s|hobbyiot/LoRa-Nodes/releases/tag/[^\"]*|hobbyiot/LoRa-Nodes/releases/tag/$H2S_TAG|" "$SITE_DIR/flash.html"
-sed -i "s|hobbyiot/H3S-Dev-V1/releases/tag/[^\"]*|hobbyiot/H3S-Dev-V1/releases/tag/$H3S_TAG|" "$SITE_DIR/flash.html"
+sed -i "s|hobbyiot/LoRa-Nodes/releases/tag/[^']*|hobbyiot/LoRa-Nodes/releases/tag/$H2S_TAG|" "$SITE_DIR/flash.html"
+sed -i "s|hobbyiot/H3S-Dev-V1/releases/tag/[^']*|hobbyiot/H3S-Dev-V1/releases/tag/$H3S_TAG|" "$SITE_DIR/flash.html"
 
 # Update esptool commands in flash.html
 sed -i "s|firmware-h2s-dev-[0-9.]*[a-f0-9]*.factory.bin|firmware-h2s-dev-${H2S_VER}.factory.bin|" "$SITE_DIR/flash.html"
